@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login · Online Voting System (OVS)</title>
+  <style>
+    :root{
+      --bg:#e6f7ea; --text:#1b1b1b; --muted:#5f6b62;
+      --accent:#0e9f6e; --accent-contrast:#fff;
+      --field-bg:#fff; --field-border:#cfd8d1;
+      --shadow:0 10px 25px rgba(0,0,0,.07);
+      --radius:14px; --space:clamp(16px,2.5vw,24px);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,"Noto Sans";
+      color:var(--text);
+      background:linear-gradient(135deg,#e6f7ea 0%, #f3fff8 100%);
+      display:grid;place-items:center;padding:24px
+    }
+    main{width:min(92vw, 420px)}
+    .brand{
+      margin:0 0 var(--space);
+      text-align:center;
+      font-size:clamp(24px,4.2vw,34px);
+      font-weight:800;
+      color:var(--accent);
+      line-height:1.15;letter-spacing:.2px
+    }
+    .card{display:grid;gap:var(--space);padding:clamp(20px,3.5vw,28px);background:transparent}
+    form{display:grid;gap:14px}
+    label{font-size:14px;margin-bottom:6px;color:var(--muted);display:inline-block}
+    .field{display:grid;gap:6px}
+    input{
+      width:100%;height:48px;padding:12px 14px;
+      border:1px solid var(--field-border);border-radius:var(--radius);
+      background:var(--field-bg);color:var(--text);outline:none;box-shadow:var(--shadow);
+      transition:box-shadow .2s,border-color .2s,transform .02s
+    }
+    input:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,159,110,.18),var(--shadow)}
+    input:active{transform:scale(.998)}
+    .actions{display:grid;gap:10px;margin-top:6px}
+    button{
+      height:48px;border:0;border-radius:calc(var(--radius)+2px);
+      background:linear-gradient(135deg,#10b981,#059669);
+      color:var(--accent-contrast);font-weight:700;letter-spacing:.2px;cursor:pointer;
+      box-shadow:0 6px 16px rgba(14,159,110,.25);
+      transition:transform .06s,filter .2s,box-shadow .2s
+    }
+    button:hover{filter:brightness(1.03);box-shadow:0 8px 22px rgba(14,159,110,.28)}
+    button:active{transform:translateY(1px)}
+    .msg{font-size:14px;padding:10px;border-radius:10px;display:none}
+    .msg.ok{background:#e9fff3;color:#0e7a55;border:1px solid #b9f2d6}
+    .msg.err{background:#ffe9ea;color:#8a0010;border:1px solid #ffb8bf}
+    .register{text-align:center;font-size:14px;opacity:.7}
+    .register a{color:#0e9f6e;text-decoration:underline}
+    @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main role="main" aria-labelledby="siteTitle">
+    <h1 class="brand" id="siteTitle">Online Voting System <span class="short">(OVS)</span></h1>
+
+    <section class="card" aria-labelledby="loginTitle">
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="username">Username or Mobile</label>
+          <input id="username" name="username" type="text" required placeholder="Enter username or mobile" />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required placeholder="Enter your password" />
+        </div>
+
+        <div id="formMsg" class="msg" role="status" aria-live="polite"></div>
+
+        <div class="actions">
+          <button id="submitBtn" type="submit" aria-label="Log in">Log in</button>
+        </div>
+      </form>
+
+      <p class="register">New here? <a href="/register.html">Create an account</a></p>
+    </section>
+  </main>
+
+  <script>
+    // === Simple login via fetch to /api/login.php (JSON mode) ===
+    const form = document.getElementById('loginForm');
+    const msg  = document.getElementById('formMsg');
+    const btn  = document.getElementById('submitBtn');
+
+    function show(type, text){
+      msg.className = 'msg ' + (type === 'ok' ? 'ok' : 'err');
+      msg.textContent = text;
+      msg.style.display = 'block';
+    }
+
+    form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      msg.style.display = 'none';
+
+      btn.disabled = true; const old = btn.textContent; btn.textContent = 'Checking...';
+      try{
+        // গুরুত্বপূর্ণ: রিলেটিভ URL ব্যবহার করুন
+        const res  = await fetch('/api/login.php', { method:'POST', body:new FormData(form) });
+        const data = await res.json().catch(()=>null);
+
+        if(!res.ok || !data?.ok){
+          show('err', data?.error || 'Login failed');
+        }else{
+          show('ok','Login successful! Redirecting...');
+          location.href = data.redirect || '/dashboard.php';
+        }
+      }catch(err){
+        show('err','Network error: ' + err.message);
+      }finally{
+        btn.disabled = false; btn.textContent = old;
+      }
+    });
+  </script>
+</body>
+</html>
